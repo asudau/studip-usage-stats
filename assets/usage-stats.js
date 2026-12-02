@@ -121,7 +121,9 @@
 
         const status = document.getElementById('usage-stats-status');
         status.hidden = false;
+        status.classList.add('is-loading');
         status.textContent = 'Daten werden geladen …';
+        document.getElementById('usage-stats-board').classList.add('is-busy');
 
         loadTrend();
 
@@ -142,6 +144,8 @@
             })
             .catch((error) => {
                 console.error('UsageStats:', error);
+                status.classList.remove('is-loading');
+                document.getElementById('usage-stats-board').classList.remove('is-busy');
                 status.hidden = false;
                 status.textContent = 'Die Daten konnten nicht geladen oder angezeigt werden. Bitte laden Sie die Seite neu.';
             });
@@ -190,6 +194,8 @@
         }
         const status = document.getElementById('usage-stats-status');
         const board = document.getElementById('usage-stats-board');
+        status.classList.remove('is-loading');
+        board.classList.remove('is-busy');
         if (data.empty) {
             status.hidden = false;
             status.textContent = 'Für diese Auswahl gibt es keine Veranstaltungen. Wählen Sie andere Typen, '

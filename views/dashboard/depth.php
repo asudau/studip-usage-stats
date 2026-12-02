@@ -5,10 +5,12 @@
  * @var array $faculties
  * @var array $semesters
  * @var int[] $selected_types
+ * @var array $tools
  */
 
 $config = [
     'depthUrl' => $controller->url_for('dashboard/depth_data'),
+    'tools'    => $tools,
 ];
 ?>
 
@@ -22,10 +24,17 @@ $config = [
     'selected_types' => $selected_types,
 ]) ?>
 
-<div id="usage-depth-board" class="usage-stats-board usage-depth" aria-live="polite">
-    <p id="usage-depth-status" class="usage-stats-status"><?= _('Daten werden geladen …') ?></p>
+<div id="usage-depth-board" class="usage-stats-board usage-depth">
+    <div id="usage-depth-progress" class="usage-stats-loading" role="status">
+        <span class="usage-stats-spinner" aria-hidden="true"></span>
+        <div class="usage-stats-loading-text">
+            <strong id="usage-depth-progress-label"><?= _('Nutzungstiefe wird berechnet …') ?></strong>
+            <progress id="usage-depth-progress-bar" max="1" value="0"></progress>
+        </div>
+    </div>
+    <p id="usage-depth-status" class="usage-stats-status" hidden></p>
 
-    <div id="usage-depth-content" hidden>
+    <div id="usage-depth-content">
         <h2 class="usage-depth-title"><?= _('Wie tief werden die Werkzeuge genutzt?') ?></h2>
         <p class="usage-depth-lede" id="usage-depth-lede"></p>
 

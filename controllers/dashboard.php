@@ -40,6 +40,7 @@ class DashboardController extends PluginController
     {
         $this->addAssets('usage-depth.js');
         $this->loadFilterOptions();
+        $this->tools = DepthCalculator::getAvailableTools();
     }
 
     /**
@@ -60,14 +61,25 @@ class DashboardController extends PluginController
             Request::int('visible_only', 0) === 1
         );
 
-        $this->render_json([
+        $data = [
             'empty'        => $calculator->getCourseCount() === 0,
             'semester'     => ['id' => $semester->id, 'name' => (string) $semester->name],
             'course_count' => $calculator->getCourseCount(),
             'min_students' => DepthCalculator::MIN_STUDENTS,
-            'tools'        => $calculator->getOverview(),
-            'groups'       => $calculator->getGroups(),
-        ]);
+        ];
+
+        // One tool per request lets the page show real progress; without "tool" everything at once.
+        $tool = Request::option('tool');
+        if ($tool === 'participants') {
+            $data['groups'] = $calculator->getGroups();
+        } elseif ($tool) {
+            $data['tool'] = $calculator->getToolOverview($tool);
+        } else {
+            $data['tools'] = $calculator->getOverview();
+            $data['groups'] = $calculator->getGroups();
+        }
+
+        $this->render_json($data);
     }
 
     private function addAssets(string $script): void

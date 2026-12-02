@@ -1,4 +1,6 @@
-/* UsageStats: overview of the usage depth per tool (stacked stage bars). */
+/* UsageStats: overview of the usage depth per tool (stacked stage bars).
+ * Every tool is requested on its own, so the page can show real progress and
+ * fill in the rows as they arrive. */
 (function () {
     'use strict';
 
@@ -18,6 +20,7 @@
     const OFFER_ORDER = ['none', 'A', 'O1', 'O2', 'O3'];
     const PROVIDED = ['B', 'nm', 'C1', 'C2', 'D', 'O1', 'O2', 'O3'];
     const REACHED = ['C1', 'C2', 'D'];
+    const PARALLEL = 3;
 
     const nf0 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 });
     const nf1 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
@@ -27,7 +30,9 @@
     const pct = (n, total) => (total ? n / total * 100 : 0);
     const fmtPct = (v) => (v > 0 && v < 1 ? nf1.format(v) : nf0.format(v)) + ' %';
 
-    let form, config, request = 0;
+    let form, config;
+    let run = 0;
+    let results = {};
 
     function init() {
         form = document.querySelector('form[data-usage-stats]');
@@ -49,6 +54,17 @@
 
         document.getElementById('usage-depth-legend').innerHTML = legend(['none', 'A', 'B', 'C1', 'C2', 'D', 'nm']);
         document.getElementById('usage-depth-legend-offer').innerHTML = legend(['O1', 'O2', 'O3']);
+
+        // placeholder rows in display order, one per tool
+        const rowsOf = (kind) => config.tools.filter((t) => t.kind === kind)
+            .map((t) => `<div class="usage-depth-row is-pending" data-tool="${esc(t.key)}">`
+                + `<span class="usage-depth-name">${esc(t.name)}</span>`
+                + `<div class="usage-depth-bar"><div class="usage-depth-placeholder"></div></div>`
+                + `<span class="number"></span><span class="number usage-depth-reached"></span></div>`)
+            .join('');
+        document.getElementById('usage-depth-usage').innerHTML = rowsOf('usage');
+        document.getElementById('usage-depth-offer').innerHTML = rowsOf('offer');
+
         load();
     }
 
@@ -65,6 +81,18 @@
         return p;
     }
 
+    function fetchTool(p, key) {
+        const q = new URLSearchParams(p);
+        q.set('tool', key);
+        const url = config.depthUrl + (config.depthUrl.includes('?') ? '&' : '?') + q.toString();
+        return fetch(url, { credentials: 'same-origin' }).then((response) => {
+            if (!response.ok) {
+                throw new Error(response.status);
+            }
+            return response.json();
+        });
+    }
+
     function load() {
         const p = params();
         const types = p.getAll('types[]');
@@ -72,87 +100,136 @@
         document.getElementById('usage-stats-type-summary').textContent =
             types.length === total ? 'alle ' + total + ' ausgewählt' : types.length + ' von ' + total + ' ausgewählt';
 
-        const status = document.getElementById('usage-depth-status');
-        status.hidden = false;
-        status.textContent = 'Daten werden berechnet …';
+        const id = ++run;
+        results = {};
+        const queue = config.tools.map((t) => t.key);
+        const count = queue.length;
+        let done = 0;
 
-        const id = ++request;
-        const url = config.depthUrl + (config.depthUrl.includes('?') ? '&' : '?') + p.toString();
-        fetch(url, { credentials: 'same-origin' })
-            .then((response) => {
-                if (!response.ok) {
-                    throw new Error(response.status);
-                }
-                return response.json();
-            })
-            .then((data) => {
-                if (id === request) {
-                    render(data);
-                }
-            })
-            .catch((error) => {
-                console.error('UsageStats depth:', error);
-                status.hidden = false;
-                status.textContent = 'Die Daten konnten nicht geladen oder angezeigt werden. Bitte laden Sie die Seite neu.';
-            });
+        document.getElementById('usage-depth-status').hidden = true;
+        document.getElementById('usage-depth-content').hidden = false;
+        document.querySelectorAll('.usage-depth-row[data-tool]').forEach((row) => row.classList.add('is-pending'));
+        progress(0, count);
+
+        const next = () => {
+            if (id !== run || !queue.length) {
+                return Promise.resolve();
+            }
+            const key = queue.shift();
+            return fetchTool(p, key)
+                .then((data) => {
+                    if (id !== run) {
+                        return;
+                    }
+                    if (data.empty) {
+                        showEmpty();
+                        run++;
+                        return;
+                    }
+                    results[key] = data;
+                    if (done === 0) {
+                        document.getElementById('usage-depth-lede').textContent =
+                            'Jeder Balken zeigt alle ' + nf0.format(data.course_count) + ' Veranstaltungen im '
+                            + data.semester.name + ', aufgeteilt nach der höchsten erreichten Stufe. '
+                            + 'Je dunkler, desto tiefer die Nutzung.';
+                    }
+                    if (data.tool) {
+                        renderRow(data.tool);
+                    } else if (data.groups) {
+                        renderGroups(data.groups);
+                    }
+                    done++;
+                    progress(done, count);
+                    if (done === count) {
+                        finish();
+                    }
+                })
+                .then(next);
+        };
+
+        const workers = [];
+        for (let i = 0; i < PARALLEL; i++) {
+            workers.push(next());
+        }
+        Promise.all(workers).catch((error) => {
+            if (id !== run) {
+                return;
+            }
+            console.error('UsageStats depth:', error);
+            document.getElementById('usage-depth-progress').hidden = true;
+            const status = document.getElementById('usage-depth-status');
+            status.hidden = false;
+            status.textContent = 'Die Daten konnten nicht vollständig geladen werden. Bitte laden Sie die Seite neu.';
+        });
     }
 
-    function render(data) {
+    function progress(done, count) {
+        const box = document.getElementById('usage-depth-progress');
+        const bar = document.getElementById('usage-depth-progress-bar');
+        box.hidden = done >= count;
+        bar.max = count;
+        bar.value = done;
+        document.getElementById('usage-depth-progress-label').textContent =
+            'Nutzungstiefe wird berechnet: ' + done + ' von ' + count + ' Werkzeugen';
+    }
+
+    function showEmpty() {
+        document.getElementById('usage-depth-progress').hidden = true;
+        document.getElementById('usage-depth-content').hidden = true;
         const status = document.getElementById('usage-depth-status');
-        const content = document.getElementById('usage-depth-content');
-        if (data.empty) {
-            content.hidden = true;
-            status.hidden = false;
-            status.textContent = 'Für diese Auswahl gibt es keine Veranstaltungen. Wählen Sie andere Typen, '
-                + 'eine andere Fakultät oder ein anderes Semester.';
-            return;
-        }
-        status.hidden = true;
-        content.hidden = false;
+        status.hidden = false;
+        status.textContent = 'Für diese Auswahl gibt es keine Veranstaltungen. Wählen Sie andere Typen, '
+            + 'eine andere Fakultät oder ein anderes Semester.';
+    }
 
-        document.getElementById('usage-depth-lede').textContent =
-            'Jeder Balken zeigt alle ' + nf0.format(data.course_count) + ' Veranstaltungen im ' + data.semester.name
-            + ', aufgeteilt nach der höchsten erreichten Stufe. Je dunkler, desto tiefer die Nutzung.';
+    /** All rows are in: sort the usage tools by how often they are provided, fill the table. */
+    function finish() {
+        const container = document.getElementById('usage-depth-usage');
+        const rows = Array.from(container.children);
+        rows.sort((a, b) => Number(b.dataset.sort || 0) - Number(a.dataset.sort || 0));
+        rows.forEach((row) => container.appendChild(row));
 
-        const usage = data.tools.filter((t) => t.kind === 'usage');
-        const offer = data.tools.filter((t) => t.kind === 'offer');
-        const sortKey = (t) => -sum(t, PROVIDED);
-        usage.sort((a, b) => sortKey(a) - sortKey(b));
-
-        document.getElementById('usage-depth-usage').innerHTML = usage.map((t) => row(t, USAGE_ORDER, true)).join('');
-        document.getElementById('usage-depth-offer').innerHTML = offer.map((t) => row(t, OFFER_ORDER, false)).join('');
-
-        const g = data.groups;
-        document.getElementById('usage-depth-groups').innerHTML = g.courses
-            ? `<strong>Teilnehmende</strong>`
-              + `<span>Gruppen in ${fmtPct(pct(g.with_groups, g.courses))} der Veranstaltungen</span>`
-              + `<span>Selbsteintrag erlaubt: ${fmtPct(pct(g.with_selfassign, g.courses))}</span>`
-              + `<span>mit begrenzter Gruppengröße: ${fmtPct(pct(g.with_size, g.courses))}</span>`
-            : '';
-
-        table(data.tools);
+        table(config.tools.map((t) => results[t.key] && results[t.key].tool).filter(Boolean));
     }
 
     function sum(tool, keys) {
         return keys.reduce((s, k) => s + (tool.dist[k] || 0), 0);
     }
 
-    function row(tool, order, withReached) {
+    function renderRow(tool) {
+        const row = document.querySelector(`.usage-depth-row[data-tool="${tool.key}"]`);
+        if (!row) {
+            return;
+        }
+        const order = tool.kind === 'offer' ? OFFER_ORDER : USAGE_ORDER;
         const total = tool.total;
-        const segs = order.filter((k) => tool.dist[k] !== undefined && tool.dist[k] > 0).map((k) => {
+        const segs = order.filter((k) => tool.dist[k] > 0).map((k) => {
             const n = tool.dist[k];
             const p = pct(n, total);
             const st = STAGES[k];
-            return `<div class="usage-depth-seg usage-depth-seg-${k}" style="flex:0 0 ${p}%;background:${st.color};color:${st.dark ? '#fff' : 'var(--us-ink)'}"`
+            return `<div class="usage-depth-seg" style="flex:0 0 ${p}%;background:${st.color};color:${st.dark ? '#fff' : 'var(--us-ink)'}"`
                 + ` title="${esc(st.label)}: ${fmtPct(p)} (${nf0.format(n)} LV)">${p >= 7 ? fmtPct(p) : ''}</div>`;
         }).join('');
-        const provided = fmtPct(pct(sum(tool, PROVIDED), total));
-        const reached = withReached ? fmtPct(pct(sum(tool, REACHED), total)) : '';
-        const note = tool.excluded ? ` <span class="usage-depth-excluded">(${nf0.format(tool.excluded)} ohne Sitzungstermine ausgenommen)</span>` : '';
-        return `<div class="usage-depth-row">`
-            + `<span class="usage-depth-name">${esc(tool.name)}${note}</span>`
-            + `<div class="usage-depth-bar" role="img" aria-label="${esc(tool.name)}: ${esc(order.map((k) => tool.dist[k] ? STAGES[k].label + ' ' + nf0.format(tool.dist[k]) : '').filter(Boolean).join(', '))}">${segs}</div>`
-            + `<span class="number">${provided}</span><span class="number usage-depth-reached">${reached}</span></div>`;
+        const note = tool.excluded
+            ? ` <span class="usage-depth-excluded">(${nf0.format(tool.excluded)} ohne Sitzungstermine ausgenommen)</span>`
+            : '';
+        const label = order.filter((k) => tool.dist[k]).map((k) => STAGES[k].label + ' ' + nf0.format(tool.dist[k])).join(', ');
+
+        row.dataset.sort = String(sum(tool, PROVIDED) / (total || 1));
+        row.innerHTML = `<span class="usage-depth-name">${esc(tool.name)}${note}</span>`
+            + `<div class="usage-depth-bar" role="img" aria-label="${esc(tool.name)}: ${esc(label)}">${segs}</div>`
+            + `<span class="number">${fmtPct(pct(sum(tool, PROVIDED), total))}</span>`
+            + `<span class="number usage-depth-reached">${tool.kind === 'offer' ? '' : fmtPct(pct(sum(tool, REACHED), total))}</span>`;
+        row.classList.remove('is-pending');
+    }
+
+    function renderGroups(g) {
+        document.getElementById('usage-depth-groups').innerHTML = g.courses
+            ? `<strong>Teilnehmende</strong>`
+              + `<span>Gruppen in ${fmtPct(pct(g.with_groups, g.courses))} der Veranstaltungen</span>`
+              + `<span>Selbsteintrag erlaubt: ${fmtPct(pct(g.with_selfassign, g.courses))}</span>`
+              + `<span>mit begrenzter Gruppengröße: ${fmtPct(pct(g.with_size, g.courses))}</span>`
+            : '';
     }
 
     function table(tools) {

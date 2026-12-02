@@ -75,47 +75,73 @@ class DepthCalculator
     }
 
     /**
-     * Distribution of the stages per tool, as counts of courses.
+     * Tools of the depth view that are enabled in this instance, in display order.
+     *
+     * @return array<int, array{key: string, name: string, kind: string}>
      */
-    public function getOverview(): array
+    public static function getAvailableTools(): array
     {
         $enabled = array_flip(Aggregator::getTools());
         $tools = [];
-
         foreach (self::TOOLS as $key => [$classname, $label, $kind]) {
-            if (!isset($enabled[$classname]) || $kind === 'groups') {
+            if (isset($enabled[$classname])) {
+                $tools[] = ['key' => $key, 'name' => $label, 'kind' => $kind];
+            }
+        }
+        return $tools;
+    }
+
+    /**
+     * Distribution of the stages for all tools, as counts of courses.
+     */
+    public function getOverview(): array
+    {
+        $tools = [];
+        foreach (self::getAvailableTools() as $tool) {
+            if ($tool['kind'] !== 'groups') {
+                $tools[] = $this->getToolOverview($tool['key']);
+            }
+        }
+        return $tools;
+    }
+
+    /**
+     * Distribution of the stages for one tool, as counts of courses.
+     */
+    public function getToolOverview(string $key): ?array
+    {
+        if (!isset(self::TOOLS[$key]) || self::TOOLS[$key][2] === 'groups') {
+            return null;
+        }
+        [$classname, $label, $kind] = self::TOOLS[$key];
+
+        $stages = $this->ids ? $this->stagesFor($key) : [];
+        $excluded = $stages['_excluded'] ?? [];
+        unset($stages['_excluded']);
+
+        $dist = $kind === 'offer'
+            ? ['none' => 0, 'A' => 0, 'O1' => 0, 'O2' => 0, 'O3' => 0]
+            : ['none' => 0, 'A' => 0, 'B' => 0, 'nm' => 0, 'C1' => 0, 'C2' => 0, 'D' => 0];
+
+        foreach ($this->ids as $id) {
+            if (isset($excluded[$id])) {
                 continue;
             }
-            $stages = $this->ids ? $this->stagesFor($key) : [];
-            $excluded = $stages['_excluded'] ?? [];
-            unset($stages['_excluded']);
-
-            $dist = $kind === 'offer'
-                ? ['none' => 0, 'A' => 0, 'O1' => 0, 'O2' => 0, 'O3' => 0]
-                : ['none' => 0, 'A' => 0, 'B' => 0, 'nm' => 0, 'C1' => 0, 'C2' => 0, 'D' => 0];
-
-            foreach ($this->ids as $id) {
-                if (isset($excluded[$id])) {
-                    continue;
-                }
-                if (!isset($this->activated[$classname][$id])) {
-                    $dist['none']++;
-                } else {
-                    $dist[$stages[$id] ?? 'A']++;
-                }
+            if (!isset($this->activated[$classname][$id])) {
+                $dist['none']++;
+            } else {
+                $dist[$stages[$id] ?? 'A']++;
             }
-
-            $tools[] = [
-                'key'      => $key,
-                'name'     => $label,
-                'kind'     => $kind,
-                'total'    => array_sum($dist),
-                'excluded' => count($excluded),
-                'dist'     => $dist,
-            ];
         }
 
-        return $tools;
+        return [
+            'key'      => $key,
+            'name'     => $label,
+            'kind'     => $kind,
+            'total'    => array_sum($dist),
+            'excluded' => count($excluded),
+            'dist'     => $dist,
+        ];
     }
 
     /**
