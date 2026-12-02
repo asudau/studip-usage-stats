@@ -39,6 +39,7 @@ abstract class ToolProfile
             'courseware' => CoursewareProfile::class,
             'vips'       => VipsProfile::class,
             'schedule'   => ScheduleProfile::class,
+            'forum'      => ForumProfile::class,
         ];
     }
 
@@ -46,6 +47,127 @@ abstract class ToolProfile
     {
         $class = self::available()[$key] ?? null;
         return $class ? new $class($calc) : null;
+    }
+
+    // ------------------------------------------------------------------
+    // Building blocks shared by the profiles
+    // ------------------------------------------------------------------
+
+    protected const STUDENT_STATUS = "('autor', 'user')";
+    protected const TEACHER_STATUS = "('dozent', 'tutor')";
+
+    /** Join condition: $user is a student of course $course. */
+    protected static function studentJoin(string $course, string $user, string $alias = 'su'): string
+    {
+        return "JOIN `seminar_user` AS {$alias} ON {$alias}.`Seminar_id` = {$course}
+                AND {$alias}.`user_id` = {$user} AND {$alias}.`status` IN " . self::STUDENT_STATUS;
+    }
+
+    protected static function teacherJoin(string $course, string $user, string $alias = 'tu'): string
+    {
+        return "JOIN `seminar_user` AS {$alias} ON {$alias}.`Seminar_id` = {$course}
+                AND {$alias}.`user_id` = {$user} AND {$alias}.`status` IN " . self::TEACHER_STATUS;
+    }
+
+    /** Text length without HTML tags, as SQL expression. */
+    protected static function textLength(string $column): string
+    {
+        return "CHAR_LENGTH(REGEXP_REPLACE(COALESCE({$column}, ''), '<[^>]*>', ''))";
+    }
+
+    /** Parameter for "IN (:ids)" that never is an empty list. */
+    protected static function ids(array $ids): array
+    {
+        return [':ids' => $ids ?: ['']];
+    }
+
+    /**
+     * Counts of a usage tool's stages.
+     *
+     * @return array{stages: array, all: int, activated: int, provided: string[], nm: int, reached: int, broad: int, intensive: int}
+     */
+    protected function stageSummary(): array
+    {
+        $stages = $this->calc->getStages($this->getKey());
+        $order = ['none', 'A', 'B', 'C1', 'C2', 'D'];
+        $provided = array_keys(array_filter($stages, fn($s) => !in_array($s, ['none', 'A'])));
+        return [
+            'stages'    => $stages,
+            'all'       => count($stages),
+            'activated' => count(array_filter($stages, fn($s) => $s !== 'none')),
+            'provided'  => $provided,
+            'nm'        => count(array_filter($stages, fn($s) => $s === 'nm')),
+            'reached'   => self::atLeast($stages, $order, 'C1'),
+            'broad'     => self::atLeast($stages, $order, 'C2'),
+            'intensive' => self::atLeast($stages, $order, 'D'),
+        ];
+    }
+
+    /**
+     * Kennzahlen and Stufentreppe of a usage tool.
+     *
+     * @param array $rules keys A, B, Bplus (optional), C1, C2, D (optional) => rule text;
+     *                     notes => [stage => note]; bplus_label, bplus_count for an extra offer stage
+     */
+    protected function usageHead(array $sum, array $rules): array
+    {
+        $all = $sum['all'];
+        $provided = count($sum['provided']);
+        $kpis = [
+            ['label' => _('aktiviert'), 'value' => self::percent($sum['activated'], $all), 'sub' => self::number($sum['activated']) . ' LV'],
+            ['label' => _('bereitgestellt'), 'value' => self::percent($provided, $all), 'sub' => self::number($provided) . ' LV'],
+        ];
+        $stairs = [
+            ['side' => 'Angebot', 'label' => _('aktiviert'), 'count' => $sum['activated'], 'stage' => 'A', 'rule' => $rules['A']],
+            ['side' => 'Angebot', 'label' => _('bereitgestellt'), 'count' => $provided, 'stage' => 'B', 'rule' => $rules['B']],
+        ];
+        if (isset($rules['Bplus'])) {
+            $kpis[] = ['label' => $rules['bplus_label'], 'value' => self::percent($rules['bplus_count'], $all),
+                       'sub' => sprintf(_('%s der bereitgestellten'), self::percent($rules['bplus_count'], $provided))];
+            $stairs[] = ['side' => 'Angebot', 'label' => $rules['bplus_label'], 'count' => $rules['bplus_count'],
+                         'stage' => 'Bplus', 'rule' => $rules['Bplus']];
+        }
+        $kpis[] = ['label' => _('erreicht'), 'value' => self::percent($sum['reached'], $all), 'sub' => self::number($sum['reached']) . ' LV'];
+        $stairs[] = ['side' => 'Nutzung', 'label' => _('erreicht'), 'count' => $sum['reached'], 'stage' => 'C1', 'rule' => $rules['C1']];
+        if (isset($rules['C2'])) {
+            $stairs[] = ['side' => 'Nutzung', 'label' => _('in der Breite'), 'count' => $sum['broad'], 'stage' => 'C2', 'rule' => $rules['C2']];
+        }
+        if (isset($rules['D'])) {
+            $kpis[] = ['label' => _('intensiv'), 'value' => self::percent($sum['intensive'], $all), 'sub' => self::number($sum['intensive']) . ' LV'];
+            $stairs[] = ['side' => 'Nutzung', 'label' => _('intensiv'), 'count' => $sum['intensive'], 'stage' => 'D', 'rule' => $rules['D']];
+        }
+        foreach ($rules['notes'] ?? [] as $stage => $note) {
+            foreach ($stairs as $i => $stair) {
+                if ($stair['stage'] === $stage) {
+                    $stairs[$i]['note'] = $note;
+                }
+            }
+        }
+        return ['total' => $all, 'kpis' => $kpis, 'stairs' => $stairs];
+    }
+
+    /**
+     * Number of distinct weeks within the activity window, from a list of timestamps.
+     *
+     * @param int[] $timestamps
+     */
+    protected function weeks(array $timestamps): int
+    {
+        [$start, $end] = $this->calc->getActivityWindow();
+        $weeks = [];
+        foreach ($timestamps as $t) {
+            if ($t >= $start && $t <= $end) {
+                $weeks[intdiv($t - $start, 604800)] = true;
+            }
+        }
+        return count($weeks);
+    }
+
+    protected static function generalLimits(): array
+    {
+        return [
+            ['head' => _('Rollen nach heutigem Stand:'), 'text' => _('Wer inzwischen ausgetragen ist, zählt nicht mehr; Lehrende = dozent oder tutor, Studierende = autor oder user.')],
+        ];
     }
 
     // ------------------------------------------------------------------

@@ -140,10 +140,6 @@ class ScheduleProfile extends ToolProfile
         return [':ids' => $this->provided ?: ['']];
     }
 
-    private static function textLength(string $column): string
-    {
-        return "CHAR_LENGTH(REGEXP_REPLACE(COALESCE({$column}, ''), '<[^>]*>', ''))";
-    }
 
     /** Share of session dates with a topic, per provided course. */
     private function coverage(): array

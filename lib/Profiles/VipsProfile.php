@@ -10,7 +10,6 @@ use ElanEv\UsageStats\DepthCalculator;
  */
 class VipsProfile extends ToolProfile
 {
-    private const STUDENT = "('autor', 'user')";
     private const TYPES = ['practice' => 'Übung', 'selftest' => 'Selbsttest', 'exam' => 'Klausur'];
     private const TASK_TYPES = [
         'SingleChoiceTask'   => 'Single Choice',
@@ -206,11 +205,6 @@ class VipsProfile extends ToolProfile
 
     // ------------------------------------------------------------------
 
-    private static function studentJoin(string $course, string $user): string
-    {
-        return "JOIN `seminar_user` AS su ON su.`Seminar_id` = {$course}
-                AND su.`user_id` = {$user} AND su.`status` IN " . self::STUDENT;
-    }
 
     /** Provided sheets of activated courses (same conditions as DepthCalculator::vips). */
     private function loadSheets(): array

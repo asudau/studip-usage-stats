@@ -10,8 +10,6 @@ use ElanEv\UsageStats\DepthCalculator;
  */
 class CoursewareProfile extends ToolProfile
 {
-    private const STUDENT = "('autor', 'user')";
-
     /** Block type groups; folder, audio and iframe are activating only with certain settings. */
     private const GROUPS = [
         'text'     => ['text', 'headline', 'key-point', 'table-of-contents', 'typewriter', 'code', 'date', 'link'],
@@ -195,11 +193,6 @@ class CoursewareProfile extends ToolProfile
                 WHERE e.`range_type` = 'course' AND e.`range_id` IN (:ids) AND b.`block_type` <> 'error'";
     }
 
-    private static function studentJoin(string $course, string $user, string $alias = 'su'): string
-    {
-        return "JOIN `seminar_user` AS {$alias} ON {$alias}.`Seminar_id` = {$course}
-                AND {$alias}.`user_id` = {$user} AND {$alias}.`status` IN " . self::STUDENT;
-    }
 
     private function blockStats(): array
     {
