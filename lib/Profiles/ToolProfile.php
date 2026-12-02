@@ -44,6 +44,7 @@ abstract class ToolProfile
             'wiki'       => WikiProfile::class,
             'blubber'    => BlubberProfile::class,
             'consultation' => ConsultationProfile::class,
+            'feedback'   => FeedbackProfile::class,
         ];
     }
 
