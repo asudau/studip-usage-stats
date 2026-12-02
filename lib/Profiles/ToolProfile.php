@@ -37,6 +37,7 @@ abstract class ToolProfile
     {
         return [
             'courseware' => CoursewareProfile::class,
+            'vips'       => VipsProfile::class,
         ];
     }
 
