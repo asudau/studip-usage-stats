@@ -46,6 +46,7 @@ abstract class ToolProfile
             'consultation' => ConsultationProfile::class,
             'feedback'   => FeedbackProfile::class,
             'lti'        => LtiProfile::class,
+            'ilias'      => IliasProfile::class,
         ];
     }
 
