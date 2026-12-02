@@ -45,6 +45,7 @@ abstract class ToolProfile
             'blubber'    => BlubberProfile::class,
             'consultation' => ConsultationProfile::class,
             'feedback'   => FeedbackProfile::class,
+            'lti'        => LtiProfile::class,
         ];
     }
 
