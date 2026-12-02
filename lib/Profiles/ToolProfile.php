@@ -48,6 +48,7 @@ abstract class ToolProfile
             'lti'        => LtiProfile::class,
             'ilias'      => IliasProfile::class,
             'scm'        => ScmProfile::class,
+            'gradebook'  => GradebookProfile::class,
         ];
     }
 
