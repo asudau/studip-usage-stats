@@ -40,6 +40,7 @@ abstract class ToolProfile
             'vips'       => VipsProfile::class,
             'schedule'   => ScheduleProfile::class,
             'forum'      => ForumProfile::class,
+            'files'      => FilesProfile::class,
         ];
     }
 

@@ -179,14 +179,15 @@
             document.getElementById('usage-tool-mix-title').textContent = pr.mix.title;
             document.getElementById('usage-tool-mix-sub').textContent = pr.mix.sub;
             const parts = pr.mix.parts.filter((m) => m.share > 0);
+            const colorOf = (m) => m.color || MIX_COLORS[m.key];
             document.getElementById('usage-tool-mix').innerHTML = parts.map((m) => {
                 const p = m.share * 100;
-                const dark = m.key === 'active' || m.key === 'light';
-                return `<div class="usage-depth-seg" style="flex:0 0 ${p}%;background:${MIX_COLORS[m.key]};color:${dark ? '#fff' : 'var(--us-ink)'}"`
+                const dark = m.dark !== undefined ? m.dark : (m.key === 'active' || m.key === 'light');
+                return `<div class="usage-depth-seg" style="flex:0 0 ${p}%;background:${colorOf(m)};color:${dark ? '#fff' : 'var(--us-ink)'}"`
                     + ` title="${esc(m.label)}: ${fmtPct(p)}">${p >= 6 ? fmtPct(p) : ''}</div>`;
             }).join('');
             document.getElementById('usage-tool-mix-legend').innerHTML = pr.mix.parts.map((m) =>
-                `<span><i class="usage-stats-sw" style="background:${MIX_COLORS[m.key]}"></i>${esc(m.label)} ${fmtPct(m.share * 100)}</span>`
+                `<span><i class="usage-stats-sw" style="background:${m.color || MIX_COLORS[m.key]}"></i>${esc(m.label)} ${fmtPct(m.share * 100)}</span>`
             ).join('');
         }
 
