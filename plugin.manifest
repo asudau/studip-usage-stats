@@ -1,7 +1,7 @@
 pluginclassname=UsageStats
 pluginname=UsageStats
 origin=elan-ev
-version=0.5.3
+version=0.6.0
 studipMinVersion=6.0
 studipMaxVersion=6.1.99
 description=Zeigt Root-Administrator/-innen, welche Werkzeuge Lehrende in ihren Veranstaltungen aktivieren, filterbar nach Semester, Veranstaltungstyp und Fakultät.
