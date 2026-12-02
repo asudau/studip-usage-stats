@@ -176,7 +176,7 @@ class DashboardController extends PluginController
             return;
         }
 
-        $stages = $calculator->getStages($profile->getKey());
+        $stages = $profile->hasStages() ? $calculator->getStages($profile->getKey()) : [];
         $type_names = [];
         foreach ($this->repository->getClassesWithTypes() as $class) {
             foreach ($class['types'] as $type) {
@@ -190,10 +190,10 @@ class DashboardController extends PluginController
             'semester'   => ['id' => $semester->id, 'name' => (string) $semester->name],
             'courses'    => $calculator->getCourseCount(),
             'profile'    => $profile->getData(),
-            'comparison' => [
+            'comparison' => $profile->hasStages() ? [
                 'types'     => $calculator->compare($stages, 'type_id', $type_names),
                 'faculties' => $calculator->compare($stages, 'faculty_id', $faculty_names),
-            ],
+            ] : null,
         ]);
     }
 

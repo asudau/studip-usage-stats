@@ -30,6 +30,12 @@ abstract class ToolProfile
 
     abstract public function getData(): array;
 
+    /** False for profiles without stages; the page then shows no comparison. */
+    public function hasStages(): bool
+    {
+        return true;
+    }
+
     /**
      * Profiles that exist, tool key => class.
      */
@@ -49,6 +55,7 @@ abstract class ToolProfile
             'ilias'      => IliasProfile::class,
             'scm'        => ScmProfile::class,
             'gradebook'  => GradebookProfile::class,
+            'participants' => ParticipantsProfile::class,
         ];
     }
 

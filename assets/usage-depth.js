@@ -232,7 +232,9 @@
 
     function renderGroups(g) {
         document.getElementById('usage-depth-groups').innerHTML = g.courses
-            ? `<strong>Teilnehmende</strong>`
+            ? (config.profiles && config.profiles.participants
+                ? `<a class="usage-depth-link" href="${esc(config.profiles.participants + (config.profiles.participants.includes('?') ? '&' : '?') + currentParams.toString())}"><strong>Teilnehmende ›</strong></a>`
+                : `<strong>Teilnehmende</strong>`)
               + `<span>Gruppen in ${fmtPct(pct(g.with_groups, g.courses))} der Veranstaltungen</span>`
               + `<span>Selbsteintrag erlaubt: ${fmtPct(pct(g.with_selfassign, g.courses))}</span>`
               + `<span>mit begrenzter Gruppengröße: ${fmtPct(pct(g.with_size, g.courses))}</span>`

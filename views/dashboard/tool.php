@@ -55,7 +55,7 @@ $config = [
             <div id="usage-tool-details"></div>
         </section>
 
-        <section class="contentbox usage-tool-card">
+        <section class="contentbox usage-tool-card" id="usage-tool-compare-box">
             <header><h1><?= _('Vergleich') ?></h1></header>
             <div class="usage-tool-compare-head">
                 <p class="usage-stats-sub" id="usage-tool-compare-sub"></p>

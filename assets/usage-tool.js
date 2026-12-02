@@ -206,6 +206,10 @@
         if (!data) {
             return;
         }
+        document.getElementById('usage-tool-compare-box').hidden = !data.comparison;
+        if (!data.comparison) {
+            return;
+        }
         document.querySelectorAll('.usage-tool-switch button').forEach((b) => {
             b.setAttribute('aria-pressed', b.dataset.compare === compareBy ? 'true' : 'false');
         });
