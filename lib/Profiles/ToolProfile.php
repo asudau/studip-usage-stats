@@ -43,6 +43,7 @@ abstract class ToolProfile
             'files'      => FilesProfile::class,
             'wiki'       => WikiProfile::class,
             'blubber'    => BlubberProfile::class,
+            'consultation' => ConsultationProfile::class,
         ];
     }
 
