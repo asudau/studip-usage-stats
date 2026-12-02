@@ -24,6 +24,8 @@
     })[c]);
 
     let config, form, data, trendData, tip;
+    let provided = null; // plugin class => courses with content (live only), null while unknown
+    let providedState = 'idle'; // idle | loading | done | snapshot | error
     let request = 0;
     let trendRequest = 0;
     const trend = { tools: [], slots: {} };
@@ -140,7 +142,12 @@
                     return;
                 }
                 data = json;
+                provided = null;
+                providedState = data.live ? 'loading' : 'snapshot';
                 render();
+                if (data.live && !data.empty) {
+                    loadProvided(p, id);
+                }
             })
             .catch((error) => {
                 console.error('UsageStats:', error);
@@ -148,6 +155,33 @@
                 document.getElementById('usage-stats-board').classList.remove('is-busy');
                 status.hidden = false;
                 status.textContent = 'Die Daten konnten nicht geladen oder angezeigt werden. Bitte laden Sie die Seite neu.';
+            });
+    }
+
+    /** Courses with content per tool, to split the activation bars into provided and empty. */
+    function loadProvided(p, id) {
+        fetch(withParams(config.providedUrl, p), { credentials: 'same-origin' })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(response.status);
+                }
+                return response.json();
+            })
+            .then((json) => {
+                if (id !== request) {
+                    return;
+                }
+                provided = json.provided || {};
+                providedState = 'done';
+                drawBars();
+                drawTable();
+            })
+            .catch((error) => {
+                console.error('UsageStats provided:', error);
+                if (id === request) {
+                    providedState = 'error';
+                    drawBars();
+                }
             });
     }
 
@@ -274,7 +308,18 @@
             const y = i * rh;
             text(svg, L - 8, y + rh / 2 + 4, r.name, { 'text-anchor': 'end' });
             const w = Math.max(2, x(r.rate) - L);
-            el('rect', { x: L, y: y + 5, width: w, height: rh - 10, rx: 3, fill: 'var(--us-s1)' }, svg);
+            const known = provided && provided[r.tool] !== undefined;
+            const filled = known ? Math.min(provided[r.tool], r.activated) : null;
+            if (known) {
+                // whole activated bar in light blue = activated but empty, provided part on top in blue
+                el('rect', { x: L, y: y + 5, width: w, height: rh - 10, rx: 3, fill: 'var(--us-empty)' }, svg);
+                const wp = r.total ? (filled / r.total) * (W - L - R) : 0;
+                if (wp > 0) {
+                    el('rect', { x: L, y: y + 5, width: Math.max(2, wp), height: rh - 10, rx: 3, fill: 'var(--us-s1)' }, svg);
+                }
+            } else {
+                el('rect', { x: L, y: y + 5, width: w, height: rh - 10, rx: 3, fill: 'var(--us-s1)' }, svg);
+            }
             text(svg, L + w + 6, y + rh / 2 + 4, pct(r.rate), { fill: 'var(--us-ink)', 'font-weight': 600 });
             let delta = null;
             if (r.previous_rate !== null) {
@@ -285,10 +330,29 @@
                 });
             }
             hover(el('rect', { x: 0, y, width: W, height: rh, fill: 'transparent' }, svg), () =>
-                `<b>${esc(r.name)}</b><br>${pct1(r.rate)} · ${num(r.activated)} von ${num(r.total)} Veranstaltungen`
+                `<b>${esc(r.name)}</b><br>aktiviert: ${pct1(r.rate)} · ${num(r.activated)} von ${num(r.total)} Veranstaltungen`
+                + (known
+                    ? `<br>davon mit Inhalten: ${num(filled)} (${pct1(r.total ? filled / r.total : 0)})`
+                      + `<br>aktiviert, aber leer: ${num(r.activated - filled)}`
+                    : '')
                 + (delta !== null ? `<br>${pp(delta)} ggü. ${esc(data.previous.name)}` : '')
             );
         });
+
+        const legend = document.getElementById('usage-stats-bars-legend');
+        if (providedState === 'done') {
+            legend.innerHTML = '<span><i class="usage-stats-sw usage-stats-c1"></i>aktiviert, mit Inhalten (bereitgestellt)</span>'
+                + '<span><i class="usage-stats-sw usage-stats-sw-empty"></i>aktiviert, aber leer</span>'
+                + '<span>Werkzeuge ohne Kriterium (z. B. Plugins) nur einfarbig</span>';
+        } else if (providedState === 'loading') {
+            legend.innerHTML = '<span class="usage-stats-pending">Anteil mit Inhalten wird berechnet …</span>';
+        } else if (providedState === 'snapshot') {
+            legend.innerHTML = '<span>Leere Werkzeuge sind nur im aktuellen Stand (live) erkennbar, nicht in gespeicherten Snapshots.</span>';
+        } else if (providedState === 'error') {
+            legend.innerHTML = '<span>Der Anteil mit Inhalten konnte nicht berechnet werden.</span>';
+        } else {
+            legend.innerHTML = '';
+        }
     }
 
     function setupTrendTools() {
@@ -617,9 +681,11 @@
         const body = document.querySelector('#usage-stats-table tbody');
         body.innerHTML = data.tools.map((t) => {
             const delta = t.previous_rate === null ? '–' : pp(t.rate - t.previous_rate);
+            const filled = provided && provided[t.tool] !== undefined ? num(Math.min(provided[t.tool], t.activated)) : '–';
             return `<tr><td>${esc(t.name)}</td>`
                 + `<td class="number">${num(t.activated)} / ${num(t.total)}</td>`
                 + `<td class="number">${pct1(t.rate)}</td>`
+                + `<td class="number">${filled}</td>`
                 + `<td class="number">${delta}</td>`
                 + `<td class="number">${num(t.default_on)}</td>`
                 + `<td class="number">${num(t.default_on - t.default_on_activated)}</td>`

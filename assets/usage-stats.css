@@ -17,6 +17,7 @@
     --us-ink-3: var(--dark-gray-color-60, #6e7782);
     --us-good: #0a7d3b;
     --us-bad: #b4372c;
+    --us-empty: #c3d9f3;
     --us-d-none: #eef1f5;
     --us-d-a: #d3d9e2;
     --us-d-b: #c8dbf3;
@@ -219,6 +220,8 @@ form.default .usage-stats-range label,
 }
 .usage-stats-c1 { background: var(--us-s1); }
 .usage-stats-c2 { background: var(--us-s2); }
+.usage-stats-sw-empty { background: var(--us-empty); }
+.usage-stats-pending { font-style: italic; }
 .usage-stats-neutral { background: var(--us-neutral); }
 
 .usage-stats-table {

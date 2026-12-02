@@ -88,6 +88,37 @@ class DashboardController extends PluginController
     }
 
     /**
+     * JSON: number of courses per tool in which lecturers provided content (stage B or higher),
+     * keyed by plugin class name. Live only; used to split the activation bars.
+     */
+    public function provided_data_action()
+    {
+        $semester = Semester::find(Request::option('semester')) ?? Semester::findCurrent();
+        $provided = [];
+        if ($semester) {
+            $calculator = new DepthCalculator(
+                $semester,
+                Request::intArray('types'),
+                (string) Request::option('faculty', ''),
+                Request::int('visible_only', 0) === 1
+            );
+            foreach (DepthCalculator::getAvailableTools() as $tool) {
+                if ($tool['kind'] === 'groups') {
+                    continue;
+                }
+                $count = 0;
+                foreach ($calculator->getStages($tool['key']) as $stage) {
+                    if ($stage !== 'none' && $stage !== 'A') {
+                        $count++;
+                    }
+                }
+                $provided[DepthCalculator::TOOLS[$tool['key']][0]] = $count;
+            }
+        }
+        $this->render_json(['provided' => $provided]);
+    }
+
+    /**
      * Steckbrief of one tool.
      */
     public function tool_action($key = null)

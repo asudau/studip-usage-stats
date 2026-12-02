@@ -22,6 +22,7 @@ foreach (array_reverse($semesters) as $i => $semester) {
 $config = [
     'dataUrl'   => $controller->url_for('dashboard/data'),
     'trendUrl'  => $controller->url_for('dashboard/trend'),
+    'providedUrl' => $controller->url_for('dashboard/provided_data'),
     // oldest first, for the range selection of the trend
     'semesters' => array_map(
         fn($semester) => ['id' => $semester['id'], 'name' => $semester['name']],
@@ -53,8 +54,9 @@ $config = [
     <div class="usage-stats-grid">
         <section class="contentbox usage-stats-card">
             <header><h1><?= _('Aktivierungsquote je Werkzeug') ?></h1></header>
-            <p class="usage-stats-sub"><?= _('Anteil der Veranstaltungen, in denen das Werkzeug aktiviert ist, mit Veränderung zum Vorsemester') ?></p>
+            <p class="usage-stats-sub"><?= _('Anteil der Veranstaltungen, in denen das Werkzeug aktiviert ist, mit Veränderung zum Vorsemester. Der hellblaue Teil ist aktiviert, aber leer.') ?></p>
             <div class="usage-stats-chart" id="usage-stats-bars"></div>
+            <div class="usage-stats-legend" id="usage-stats-bars-legend"></div>
         </section>
 
         <section class="contentbox usage-stats-card">
@@ -111,6 +113,7 @@ $config = [
                 <th><?= _('Werkzeug') ?></th>
                 <th class="number"><?= _('aktiviert') ?></th>
                 <th class="number"><?= _('Quote') ?></th>
+                <th class="number"><?= _('davon mit Inhalten') ?></th>
                 <th class="number"><?= _('Δ Vorsemester') ?></th>
                 <th class="number"><?= _('voreingestellt') ?></th>
                 <th class="number"><?= _('abgeschaltet') ?></th>
