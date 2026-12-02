@@ -76,6 +76,22 @@ class DepthCalculator
         return count($this->ids);
     }
 
+    /**
+     * Date types that count as sessions ($TERMIN_TYP entries with "sitzung").
+     *
+     * @return int[]
+     */
+    public static function getSessionTypes(): array
+    {
+        $types = [];
+        foreach ($GLOBALS['TERMIN_TYP'] ?? [] as $id => $type) {
+            if (!empty($type['sitzung'])) {
+                $types[] = (int) $id;
+            }
+        }
+        return $types ?: [1];
+    }
+
     /** @return string[] */
     public function getCourseIds(): array
     {
@@ -902,13 +918,7 @@ class DepthCalculator
 
     private function schedule(): array
     {
-        $session_types = [];
-        foreach ($GLOBALS['TERMIN_TYP'] ?? [] as $id => $type) {
-            if (!empty($type['sitzung'])) {
-                $session_types[] = (int) $id;
-            }
-        }
-        $session_types = $session_types ?: [1];
+        $session_types = self::getSessionTypes();
 
         $sessions = $this->pairs(
             "SELECT `range_id`, COUNT(*) FROM `termine`

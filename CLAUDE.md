@@ -39,7 +39,7 @@ visibility and course type.
   of the depth, per-tool Steckbriefe, group members in Aufgaben, visibility rules in Courseware.
 - **Steckbriefe** (`dashboard/tool/<key>`, JSON `dashboard/tool_data/<key>`): one profile class per
   tool in `lib/Profiles/` (base `ToolProfile`, registry `ToolProfile::available()`) returns texts and
-  numbers; `views/dashboard/tool.php` + `assets/usage-tool.js` render any profile. Done: Courseware, Aufgaben (Vips).
+  numbers; `views/dashboard/tool.php` + `assets/usage-tool.js` render any profile. Done: Courseware, Aufgaben (Vips), Ablaufplan. Offer-only profiles may set `notice`, `stairs_title`, `stairs_sub`.
   The comparison by type/faculty comes from `DepthCalculator::compare()`. Overview rows link to a
   Steckbrief only when a profile exists; the sidebar shows the others as "(folgt)".
 - The filter form is a shared partial (`views/dashboard/_filter.php`) used by all pages; filters in

@@ -129,15 +129,19 @@
     function render() {
         const pr = data.profile;
         document.getElementById('usage-tool-intro').textContent = pr.intro;
+        const notice = document.getElementById('usage-tool-notice');
+        notice.hidden = !pr.notice;
+        notice.textContent = pr.notice || '';
+        document.getElementById('usage-tool-stairs-title').textContent = pr.stairs_title || 'Stufentreppe';
 
         document.getElementById('usage-tool-kpis').innerHTML = pr.kpis.map((k) =>
             `<div class="usage-stats-kpi"><span class="label">${esc(k.label)}</span>`
             + `<span class="value">${esc(k.value)}</span><span class="delta">${esc(k.sub)}</span></div>`
         ).join('');
 
-        document.getElementById('usage-tool-stairs-sub').textContent =
-            'Anzahl Veranstaltungen, die mindestens diese Stufe erreichen (von ' + nf0.format(pr.total)
-            + ' im ' + data.semester.name + '). Unter jeder Stufe steht, wann sie erreicht ist.';
+        document.getElementById('usage-tool-stairs-sub').textContent = pr.stairs_sub
+            || ('Anzahl Veranstaltungen, die mindestens diese Stufe erreichen (von ' + nf0.format(pr.total)
+                + ' im ' + data.semester.name + '). Unter jeder Stufe steht, wann sie erreicht ist.');
         document.getElementById('usage-tool-stairs').innerHTML = pr.stairs.map((s) => {
             const p = pr.total ? s.count / pr.total * 100 : 0;
             return `<div class="usage-tool-stair">`

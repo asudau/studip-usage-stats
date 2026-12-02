@@ -665,3 +665,10 @@ form.default .usage-stats-range label,
         display: none;
     }
 }
+
+.usage-tool-notice {
+    background: #e3f2ed;
+    color: #1d5c4a;
+    padding: 10px 14px;
+    max-width: 80ch;
+}

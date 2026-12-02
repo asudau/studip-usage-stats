@@ -38,6 +38,7 @@ abstract class ToolProfile
         return [
             'courseware' => CoursewareProfile::class,
             'vips'       => VipsProfile::class,
+            'schedule'   => ScheduleProfile::class,
         ];
     }
 

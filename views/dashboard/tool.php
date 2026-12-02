@@ -44,11 +44,12 @@ $config = [
     <div id="usage-tool-content" hidden>
         <h2 class="usage-depth-title"><?= htmlReady($tool['name']) ?></h2>
         <p class="usage-depth-lede" id="usage-tool-intro"></p>
+        <p class="usage-tool-notice" id="usage-tool-notice" hidden></p>
 
         <div class="usage-stats-kpis" id="usage-tool-kpis"></div>
 
         <section class="contentbox usage-tool-card">
-            <header><h1><?= _('Stufentreppe') ?></h1></header>
+            <header><h1 id="usage-tool-stairs-title"><?= _('Stufentreppe') ?></h1></header>
             <p class="usage-stats-sub" id="usage-tool-stairs-sub"></p>
             <div id="usage-tool-stairs"></div>
             <div id="usage-tool-details"></div>
@@ -67,7 +68,7 @@ $config = [
             <div class="usage-depth-legend" id="usage-tool-compare-legend"></div>
         </section>
 
-        <section class="contentbox usage-tool-card usage-tool-placeholder">
+        <section class="contentbox usage-tool-card usage-tool-placeholder" id="usage-tool-trend">
             <header><h1><?= _('Entwicklung über Semester') ?></h1></header>
             <p class="usage-stats-sub"><?= _('Folgt, sobald die Nutzungstiefe in den wöchentlichen Snapshots gespeichert wird.') ?></p>
         </section>
