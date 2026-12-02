@@ -56,6 +56,8 @@ class DepthCalculator
     private array $ids = [];
     /** @var array<string, int> course id => number of students */
     private array $students = [];
+    /** @var array<string, array{type_id: int, faculty_id: string}> */
+    private array $meta = [];
     /** @var array<string, array<string, bool>> plugin class name => set of course ids */
     private array $activated = [];
     private Semester $semester;
@@ -72,6 +74,88 @@ class DepthCalculator
     public function getCourseCount(): int
     {
         return count($this->ids);
+    }
+
+    /** @return string[] */
+    public function getCourseIds(): array
+    {
+        return $this->ids;
+    }
+
+    /** @return array<string, int> course id => number of students */
+    public function getStudents(): array
+    {
+        return $this->students;
+    }
+
+    public function getSemester(): Semester
+    {
+        return $this->semester;
+    }
+
+    public function isActivated(string $key, string $course_id): bool
+    {
+        return isset($this->activated[self::TOOLS[$key][0]][$course_id]);
+    }
+
+    /**
+     * Stage per course for one tool, including none and A; courses excluded from
+     * the tool (e.g. schedule without sessions) are left out.
+     *
+     * @return array<string, string>
+     */
+    public function getStages(string $key): array
+    {
+        $stages = $this->ids ? $this->stagesFor($key) : [];
+        $excluded = $stages['_excluded'] ?? [];
+        unset($stages['_excluded']);
+
+        $result = [];
+        foreach ($this->ids as $id) {
+            if (isset($excluded[$id])) {
+                continue;
+            }
+            $result[$id] = $this->isActivated($key, $id) ? ($stages[$id] ?? 'A') : 'none';
+        }
+        return $result;
+    }
+
+    /**
+     * Stage distribution per course type or faculty. Rows with fewer than
+     * StatsRepository::MIN_CELL courses carry no distribution.
+     *
+     * @param array<string, string> $stages from getStages()
+     * @param array<int|string, string> $names group id => display name
+     * @param string $by 'type_id' or 'faculty_id'
+     */
+    public function compare(array $stages, string $by, array $names): array
+    {
+        $groups = [];
+        foreach ($stages as $id => $stage) {
+            $group = $this->meta[$id][$by];
+            $groups[$group][$stage] = ($groups[$group][$stage] ?? 0) + 1;
+        }
+        $rows = [];
+        foreach ($groups as $group => $dist) {
+            $n = array_sum($dist);
+            $rows[] = [
+                'name' => $names[$group] ?? ($by === 'faculty_id' ? _('ohne Fakultät') : (string) $group),
+                'n'    => $n,
+                'dist' => $n >= StatsRepository::MIN_CELL ? $dist : null,
+            ];
+        }
+        usort($rows, fn($a, $b) => $b['n'] <=> $a['n']);
+        return $rows;
+    }
+
+    /**
+     * Lecture period plus 4 weeks, as unix timestamps.
+     *
+     * @return int[]
+     */
+    public function getActivityWindow(): array
+    {
+        return $this->activityWindow();
     }
 
     /**
@@ -203,7 +287,8 @@ class DepthCalculator
         if (!$type_ids) {
             return;
         }
-        $sql = "SELECT s.`Seminar_id`,
+        $sql = "SELECT s.`Seminar_id` AS id, s.`status` AS type_id,
+                       COALESCE(inst.`fakultaets_id`, '') AS faculty_id,
                        (SELECT COUNT(*) FROM `seminar_user` AS su
                         WHERE su.`Seminar_id` = s.`Seminar_id` AND su.`status` IN " . self::STUDENT . ") AS students
                 FROM `semester_courses` AS sc
@@ -220,7 +305,10 @@ class DepthCalculator
             $sql .= ' AND s.`visible` = 1';
         }
 
-        $this->students = array_map('intval', DBManager::get()->fetchPairs($sql, $params));
+        foreach (DBManager::get()->fetchAll($sql, $params) as $row) {
+            $this->students[$row['id']] = (int) $row['students'];
+            $this->meta[$row['id']] = ['type_id' => (int) $row['type_id'], 'faculty_id' => $row['faculty_id']];
+        }
         $this->ids = array_keys($this->students);
         if (!$this->ids) {
             return;

@@ -8,7 +8,16 @@
  * @var array $faculties
  * @var array $semesters
  * @var int[] $selected_types
+ * @var string|null $selected_semester
+ * @var string|null $selected_faculty
+ * @var int|null $selected_visible
  */
+
+$selected_semester = $selected_semester ?? '';
+$selected_faculty = $selected_faculty ?? '';
+$selected_visible = (int) ($selected_visible ?? 0);
+$semester_ids = array_column($semesters, 'id');
+$use_selected = $selected_semester !== '' && in_array($selected_semester, $semester_ids, true);
 ?>
 <form class="default usage-stats-filter" method="post" action="<?= $controller->link_for('dashboard/save_defaults') ?>"
       data-usage-stats="<?= htmlReady(json_encode($config)) ?>">
@@ -27,7 +36,7 @@
                     <? foreach ($semesters as $semester): ?>
                         <option value="<?= htmlReady($semester['id']) ?>"
                                 data-snapshots="<?= htmlReady(json_encode($semester['snapshots'])) ?>"
-                                <? if ($semester['current']) echo 'selected'; ?>>
+                                <? if ($use_selected ? $semester['id'] === $selected_semester : $semester['current']) echo 'selected'; ?>>
                             <?= htmlReady($semester['name']) ?>
                             <? if ($semester['current']): ?>(<?= _('aktuell') ?>)<? endif; ?>
                         </option>
@@ -47,7 +56,7 @@
                 <select name="faculty" id="usage-stats-faculty">
                     <option value=""><?= _('Alle Fakultäten') ?></option>
                     <? foreach ($faculties as $faculty): ?>
-                        <option value="<?= htmlReady($faculty['id']) ?>"><?= htmlReady($faculty['name']) ?></option>
+                        <option value="<?= htmlReady($faculty['id']) ?>" <? if ($faculty['id'] === $selected_faculty) echo 'selected'; ?>><?= htmlReady($faculty['name']) ?></option>
                     <? endforeach; ?>
                 </select>
             </label>
@@ -56,7 +65,7 @@
                 <?= _('Sichtbarkeit') ?>
                 <select name="visible_only" id="usage-stats-visible">
                     <option value="0"><?= _('Alle Veranstaltungen') ?></option>
-                    <option value="1"><?= _('Nur sichtbare Veranstaltungen') ?></option>
+                    <option value="1" <? if ($selected_visible === 1) echo 'selected'; ?>><?= _('Nur sichtbare Veranstaltungen') ?></option>
                 </select>
             </label>
         </div>

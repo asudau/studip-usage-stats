@@ -1,6 +1,7 @@
 <?php
 
 use ElanEv\UsageStats\DepthCalculator;
+use ElanEv\UsageStats\Profiles\ToolProfile;
 use ElanEv\UsageStats\StatsRepository;
 
 /**
@@ -17,7 +18,7 @@ class DashboardController extends PluginController
 
         $this->repository = new StatsRepository();
 
-        if (in_array($action, ['depth', 'depth_data'])) {
+        if (in_array($action, ['depth', 'depth_data', 'tool', 'tool_data'])) {
             PageLayout::setTitle(_('Nutzungstiefe der Veranstaltungswerkzeuge'));
             Navigation::activateItem('/admin/plugins/usage_depth');
         } else {
@@ -41,6 +42,10 @@ class DashboardController extends PluginController
         $this->addAssets('usage-depth.js');
         $this->loadFilterOptions();
         $this->tools = DepthCalculator::getAvailableTools();
+        $this->profile_urls = [];
+        foreach (array_keys(ToolProfile::available()) as $key) {
+            $this->profile_urls[$key] = $this->url_for('dashboard/tool/' . $key);
+        }
     }
 
     /**
@@ -82,6 +87,85 @@ class DashboardController extends PluginController
         $this->render_json($data);
     }
 
+    /**
+     * Steckbrief of one tool.
+     */
+    public function tool_action($key = null)
+    {
+        $tools = array_column(DepthCalculator::getAvailableTools(), null, 'key');
+        if (!isset($tools[$key]) || !isset(ToolProfile::available()[$key])) {
+            throw new Trails\Exception(404, _('Für dieses Werkzeug gibt es noch keinen Steckbrief.'));
+        }
+        $this->tool = $tools[$key];
+        PageLayout::setTitle(sprintf(_('Nutzungstiefe: %s'), $this->tool['name']));
+
+        $this->addAssets('usage-tool.js');
+        $this->loadFilterOptions();
+
+        $widget = new LinksWidget();
+        $widget->setTitle(_('Werkzeuge'));
+        $widget->addLink(_('‹ Übersicht'), $this->url_for('dashboard/depth'), null, ['data-keep-filter' => '']);
+        foreach ($tools as $tool_key => $tool) {
+            $has_profile = isset(ToolProfile::available()[$tool_key]);
+            $link = $widget->addLink(
+                $has_profile ? $tool['name'] : sprintf(_('%s (folgt)'), $tool['name']),
+                $has_profile ? $this->url_for('dashboard/tool/' . $tool_key) : '#',
+                null,
+                $has_profile ? ['data-keep-filter' => ''] : ['aria-disabled' => 'true']
+            );
+            if ($tool_key === $key) {
+                $link->setActive(true);
+            }
+            if (!$has_profile) {
+                $link->setDisabled(true);
+            }
+        }
+        Sidebar::get()->addWidget($widget);
+    }
+
+    /**
+     * JSON with the Steckbrief of one tool for the current filter selection.
+     */
+    public function tool_data_action($key = null)
+    {
+        $semester = Semester::find(Request::option('semester')) ?? Semester::findCurrent();
+        if (!$semester) {
+            $this->render_json(['empty' => true]);
+            return;
+        }
+        $calculator = new DepthCalculator(
+            $semester,
+            Request::intArray('types'),
+            (string) Request::option('faculty', ''),
+            Request::int('visible_only', 0) === 1
+        );
+        $profile = ToolProfile::for((string) $key, $calculator);
+        if (!$profile || $calculator->getCourseCount() === 0) {
+            $this->render_json(['empty' => true]);
+            return;
+        }
+
+        $stages = $calculator->getStages($profile->getKey());
+        $type_names = [];
+        foreach ($this->repository->getClassesWithTypes() as $class) {
+            foreach ($class['types'] as $type) {
+                $type_names[$type['id']] = $type['name'];
+            }
+        }
+        $faculty_names = array_column($this->repository->getFaculties(), 'name', 'id');
+
+        $this->render_json([
+            'empty'      => false,
+            'semester'   => ['id' => $semester->id, 'name' => (string) $semester->name],
+            'courses'    => $calculator->getCourseCount(),
+            'profile'    => $profile->getData(),
+            'comparison' => [
+                'types'     => $calculator->compare($stages, 'type_id', $type_names),
+                'faculties' => $calculator->compare($stages, 'faculty_id', $faculty_names),
+            ],
+        ]);
+    }
+
     private function addAssets(string $script): void
     {
         $version = $this->plugin->getPluginVersion();
@@ -94,9 +178,13 @@ class DashboardController extends PluginController
         $this->classes = $this->repository->getClassesWithTypes();
         $this->faculties = $this->repository->getFaculties();
         $this->semesters = $this->repository->getSemesters();
-        $this->selected_types = $this->repository->getDefaultTypeIds(
+        // a filter passed in the URL (from the overview or another Steckbrief) wins over the defaults
+        $this->selected_types = Request::intArray('types') ?: $this->repository->getDefaultTypeIds(
             (array) Config::get()->USAGE_STATS_DEFAULT_TYPES
         );
+        $this->selected_semester = (string) Request::option('semester', '');
+        $this->selected_faculty = (string) Request::option('faculty', '');
+        $this->selected_visible = Request::int('visible_only', 0);
     }
 
     /**
@@ -169,7 +257,8 @@ class DashboardController extends PluginController
         Config::get()->store('USAGE_STATS_DEFAULT_TYPES', $type_ids);
 
         PageLayout::postSuccess(_('Die Auswahl der Veranstaltungstypen wurde als Standard gespeichert.'));
-        $this->redirect(Request::get('return') === 'depth' ? 'dashboard/depth' : 'dashboard');
+        $return = (string) Request::get('return');
+        $this->redirect(preg_match('#^dashboard(/[a-z_]+){1,2}$#', $return) ? $return : 'dashboard');
     }
 
     private function loadData(): array

@@ -11,17 +11,21 @@
 $config = [
     'depthUrl' => $controller->url_for('dashboard/depth_data'),
     'tools'    => $tools,
+    'profiles' => $profile_urls,
 ];
 ?>
 
 <?= $this->render_partial('dashboard/_filter', [
     'config'         => $config,
     'show_snapshot'  => false,
-    'return'         => 'depth',
+    'return'         => 'dashboard/depth',
     'classes'        => $classes,
     'faculties'      => $faculties,
     'semesters'      => $semesters,
     'selected_types' => $selected_types,
+    'selected_semester' => $selected_semester,
+    'selected_faculty'  => $selected_faculty,
+    'selected_visible'  => $selected_visible,
 ]) ?>
 
 <div id="usage-depth-board" class="usage-stats-board usage-depth">

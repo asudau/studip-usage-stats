@@ -37,7 +37,14 @@ visibility and course type.
   C2, D; pure offers O1–O3) live from the tool tables, following `docs/messkriterien.md`; stages
   C2/D need at least 5 students. `assets/usage-depth.js` draws the stage bars. Not yet: snapshots
   of the depth, per-tool Steckbriefe, group members in Aufgaben, visibility rules in Courseware.
-- The filter form is a shared partial (`views/dashboard/_filter.php`) used by both tabs.
+- **Steckbriefe** (`dashboard/tool/<key>`, JSON `dashboard/tool_data/<key>`): one profile class per
+  tool in `lib/Profiles/` (base `ToolProfile`, registry `ToolProfile::available()`) returns texts and
+  numbers; `views/dashboard/tool.php` + `assets/usage-tool.js` render any profile. Done: Courseware.
+  The comparison by type/faculty comes from `DepthCalculator::compare()`. Overview rows link to a
+  Steckbrief only when a profile exists; the sidebar shows the others as "(folgt)".
+- The filter form is a shared partial (`views/dashboard/_filter.php`) used by all pages; filters in
+  the URL (semester, faculty, visible_only, types[]) preselect it, links with `data-keep-filter`
+  carry them along.
 
 ## Constraints
 

@@ -32,6 +32,7 @@
 
     let form, config;
     let run = 0;
+    let currentParams = new URLSearchParams();
     let results = {};
 
     function init() {
@@ -100,6 +101,7 @@
         document.getElementById('usage-stats-type-summary').textContent =
             types.length === total ? 'alle ' + total + ' ausgewählt' : types.length + ' von ' + total + ' ausgewählt';
 
+        currentParams = p;
         const id = ++run;
         results = {};
         const queue = config.tools.map((t) => t.key);
@@ -215,8 +217,13 @@
             : '';
         const label = order.filter((k) => tool.dist[k]).map((k) => STAGES[k].label + ' ' + nf0.format(tool.dist[k])).join(', ');
 
+        const profile = (config.profiles || {})[tool.key];
+        const name = profile
+            ? `<a class="usage-depth-link" href="${esc(profile + (profile.includes('?') ? '&' : '?') + currentParams.toString())}">${esc(tool.name)} ›</a>`
+            : esc(tool.name);
         row.dataset.sort = String(sum(tool, PROVIDED) / (total || 1));
-        row.innerHTML = `<span class="usage-depth-name">${esc(tool.name)}${note}</span>`
+        row.classList.toggle('has-profile', !!profile);
+        row.innerHTML = `<span class="usage-depth-name">${name}${note}</span>`
             + `<div class="usage-depth-bar" role="img" aria-label="${esc(tool.name)}: ${esc(label)}">${segs}</div>`
             + `<span class="number">${fmtPct(pct(sum(tool, PROVIDED), total))}</span>`
             + `<span class="number usage-depth-reached">${tool.kind === 'offer' ? '' : fmtPct(pct(sum(tool, REACHED), total))}</span>`;

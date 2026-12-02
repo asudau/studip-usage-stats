@@ -40,6 +40,9 @@ $config = [
     'faculties'      => $faculties,
     'semesters'      => $semesters,
     'selected_types' => $selected_types,
+    'selected_semester' => $selected_semester,
+    'selected_faculty'  => $selected_faculty,
+    'selected_visible'  => $selected_visible,
 ]) ?>
 
 <div id="usage-stats-board" class="usage-stats-board" aria-live="polite">
