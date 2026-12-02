@@ -42,6 +42,7 @@ abstract class ToolProfile
             'forum'      => ForumProfile::class,
             'files'      => FilesProfile::class,
             'wiki'       => WikiProfile::class,
+            'blubber'    => BlubberProfile::class,
         ];
     }
 
