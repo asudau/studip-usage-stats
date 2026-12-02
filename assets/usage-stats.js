@@ -30,7 +30,7 @@
 
     function init() {
         form = document.querySelector('form[data-usage-stats]');
-        if (!form) {
+        if (!form || !document.getElementById('usage-stats-board')) {
             return;
         }
         config = JSON.parse(form.dataset.usageStats);

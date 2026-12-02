@@ -1,5 +1,6 @@
 <?php
 
+use ElanEv\UsageStats\DepthCalculator;
 use ElanEv\UsageStats\StatsRepository;
 
 /**
@@ -16,24 +17,74 @@ class DashboardController extends PluginController
 
         $this->repository = new StatsRepository();
 
-        PageLayout::setTitle(_('Nutzungsstatistik der Veranstaltungswerkzeuge'));
-        Navigation::activateItem('/admin/plugins/usage_stats');
+        if (in_array($action, ['depth', 'depth_data'])) {
+            PageLayout::setTitle(_('Nutzungstiefe der Veranstaltungswerkzeuge'));
+            Navigation::activateItem('/admin/plugins/usage_depth');
+        } else {
+            PageLayout::setTitle(_('Nutzungsstatistik der Veranstaltungswerkzeuge'));
+            Navigation::activateItem('/admin/plugins/usage_stats');
+        }
     }
 
     public function index_action()
     {
+        $this->addAssets('usage-stats.js');
+        $this->loadFilterOptions();
+        $this->setupSidebar();
+    }
+
+    /**
+     * Overview of the usage depth per tool, computed live.
+     */
+    public function depth_action()
+    {
+        $this->addAssets('usage-depth.js');
+        $this->loadFilterOptions();
+    }
+
+    /**
+     * JSON with the stage distribution per tool for the current filter selection.
+     */
+    public function depth_data_action()
+    {
+        $semester = Semester::find(Request::option('semester')) ?? Semester::findCurrent();
+        if (!$semester) {
+            $this->render_json(['empty' => true]);
+            return;
+        }
+
+        $calculator = new DepthCalculator(
+            $semester,
+            Request::intArray('types'),
+            (string) Request::option('faculty', ''),
+            Request::int('visible_only', 0) === 1
+        );
+
+        $this->render_json([
+            'empty'        => $calculator->getCourseCount() === 0,
+            'semester'     => ['id' => $semester->id, 'name' => (string) $semester->name],
+            'course_count' => $calculator->getCourseCount(),
+            'min_students' => DepthCalculator::MIN_STUDENTS,
+            'tools'        => $calculator->getOverview(),
+            'groups'       => $calculator->getGroups(),
+        ]);
+    }
+
+    private function addAssets(string $script): void
+    {
         $version = $this->plugin->getPluginVersion();
         PageLayout::addStylesheet($this->plugin->getPluginURL() . '/assets/usage-stats.css?v=' . $version);
-        PageLayout::addScript($this->plugin->getPluginURL() . '/assets/usage-stats.js?v=' . $version);
+        PageLayout::addScript($this->plugin->getPluginURL() . '/assets/' . $script . '?v=' . $version);
+    }
 
+    private function loadFilterOptions(): void
+    {
         $this->classes = $this->repository->getClassesWithTypes();
         $this->faculties = $this->repository->getFaculties();
         $this->semesters = $this->repository->getSemesters();
         $this->selected_types = $this->repository->getDefaultTypeIds(
             (array) Config::get()->USAGE_STATS_DEFAULT_TYPES
         );
-
-        $this->setupSidebar();
     }
 
     /**
@@ -106,7 +157,7 @@ class DashboardController extends PluginController
         Config::get()->store('USAGE_STATS_DEFAULT_TYPES', $type_ids);
 
         PageLayout::postSuccess(_('Die Auswahl der Veranstaltungstypen wurde als Standard gespeichert.'));
-        $this->redirect('dashboard');
+        $this->redirect(Request::get('return') === 'depth' ? 'dashboard/depth' : 'dashboard');
     }
 
     private function loadData(): array

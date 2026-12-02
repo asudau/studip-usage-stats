@@ -36,7 +36,11 @@ class UsageStats extends StudIPPlugin implements AdministrationPlugin
 
         Navigation::addItem(
             '/admin/plugins/usage_stats',
-            new Navigation(_('Nutzungsstatistik'), PluginEngine::getURL($this, [], 'dashboard'))
+            new Navigation(_('Werkzeug-Aktivierung'), PluginEngine::getURL($this, [], 'dashboard'))
+        );
+        Navigation::addItem(
+            '/admin/plugins/usage_depth',
+            new Navigation(_('Nutzungstiefe'), PluginEngine::getURL($this, [], 'dashboard/depth'))
         );
     }
 

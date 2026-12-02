@@ -32,6 +32,12 @@ visibility and course type.
 - `lib/StatsRepository.php` reads live or snapshot rows (same columns), `lib/ToolNames.php` maps
   class names to labels.
 - `assets/usage-stats.js` draws all charts as inline SVG, no libraries and no build step.
+- **Nutzungstiefe** (tab `/admin/plugins/usage_depth`, `dashboard/depth`, JSON `dashboard/depth_data`):
+  `lib/DepthCalculator.php` computes per course and tool the highest stage (none, A, B, nm, C1,
+  C2, D; pure offers O1–O3) live from the tool tables, following `docs/messkriterien.md`; stages
+  C2/D need at least 5 students. `assets/usage-depth.js` draws the stage bars. Not yet: snapshots
+  of the depth, per-tool Steckbriefe, group members in Aufgaben, visibility rules in Courseware.
+- The filter form is a shared partial (`views/dashboard/_filter.php`) used by both tabs.
 
 ## Constraints
 
@@ -44,7 +50,7 @@ visibility and course type.
 
 ## Development setup
 
-- Repo `/home/asudau/projects/studip-usage-stats`, symlinked to
+- Repo `/home/asudau/projects/studip-usage-stats` (GitHub: asudau/studip-usage-stats, public), symlinked to
   `studip/public/plugins_packages/elan-ev/UsageStats`. Stud.IP core at `/home/asudau/projects/studip`.
 - Register/migrate: `cli/studip plugin:register public/plugins_packages/elan-ev/UsageStats`,
   `cli/studip plugin:migrate UsageStats`, `cli/studip plugin:activate UsageStats`.

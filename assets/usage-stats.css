@@ -17,6 +17,16 @@
     --us-ink-3: var(--dark-gray-color-60, #6e7782);
     --us-good: #0a7d3b;
     --us-bad: #b4372c;
+    --us-d-none: #eef1f5;
+    --us-d-a: #d3d9e2;
+    --us-d-b: #c8dbf3;
+    --us-d-c1: #8ab3e6;
+    --us-d-c2: #3f80cf;
+    --us-d-d: #1b4d93;
+    --us-d-nm: repeating-linear-gradient(45deg, #dfe2e7 0 4px, #f3f4f6 4px 8px);
+    --us-d-o1: #d3ebe3;
+    --us-d-o2: #7cc2ab;
+    --us-d-o3: #2a7f66;
 }
 
 /* the board's own display rules (grid, flex) would otherwise override the hidden attribute */
@@ -237,5 +247,117 @@ form.default .usage-stats-range label,
 @media (max-width: 900px) {
     .usage-stats-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Usage depth overview */
+.usage-depth-title {
+    margin: 1em 0 0.2em;
+    font-size: 1.4em;
+}
+.usage-depth-lede {
+    color: var(--us-ink-2);
+    max-width: 70ch;
+    margin: 0 0 0.8em;
+}
+.usage-depth-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 1.2em;
+    font-size: 0.85em;
+    color: var(--us-ink-2);
+    margin-bottom: 1em;
+}
+.usage-depth-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+}
+.usage-depth-sw-none {
+    outline: 1px solid #c4ccd8;
+    outline-offset: -1px;
+}
+.usage-depth-legend-offer {
+    padding-left: 172px;
+    margin-top: 0.5em;
+}
+.usage-depth-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1.5em;
+}
+.usage-depth-row {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr) 100px 90px;
+    gap: 12px;
+    align-items: center;
+}
+.usage-depth-head {
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--us-ink-2);
+}
+.usage-depth-note {
+    text-transform: none;
+    letter-spacing: 0;
+}
+.usage-depth-row .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.usage-depth-reached {
+    color: var(--us-ink-2);
+}
+.usage-depth-name {
+    font-weight: 600;
+}
+.usage-depth-excluded {
+    display: block;
+    font-weight: normal;
+    font-size: 0.8em;
+    color: var(--us-ink-3);
+}
+.usage-depth-bar {
+    display: flex;
+    gap: 2px;
+    height: 26px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.usage-depth-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8em;
+    overflow: hidden;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.usage-depth-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 1.5em;
+    border-top: 1px solid var(--color--content-box-border, #d0d7e3);
+    padding-top: 1em;
+    color: var(--us-ink-2);
+}
+.usage-depth-groups strong {
+    color: var(--us-ink);
+}
+.usage-depth-footnote {
+    font-size: 0.85em;
+    color: var(--us-ink-3);
+}
+@media (max-width: 700px) {
+    .usage-depth-row {
+        grid-template-columns: 110px minmax(0, 1fr) 70px;
+    }
+    .usage-depth-reached {
+        display: none;
+    }
+    .usage-depth-legend-offer {
+        padding-left: 0;
     }
 }
