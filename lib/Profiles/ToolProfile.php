@@ -41,6 +41,7 @@ abstract class ToolProfile
             'schedule'   => ScheduleProfile::class,
             'forum'      => ForumProfile::class,
             'files'      => FilesProfile::class,
+            'wiki'       => WikiProfile::class,
         ];
     }
 
