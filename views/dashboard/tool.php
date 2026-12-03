@@ -9,7 +9,7 @@
  * @var array $semesters
  * @var int[] $selected_types
  * @var string $selected_semester
- * @var string $selected_faculty
+ * @var string[]|null $selected_faculties
  * @var int $selected_visible
  */
 
@@ -28,7 +28,7 @@ $config = [
     'semesters'         => $semesters,
     'selected_types'    => $selected_types,
     'selected_semester' => $selected_semester,
-    'selected_faculty'  => $selected_faculty,
+    'selected_faculties' => $selected_faculties,
     'selected_visible'  => $selected_visible,
 ]) ?>
 

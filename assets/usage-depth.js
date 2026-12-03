@@ -76,7 +76,16 @@
     function params() {
         const p = new URLSearchParams();
         p.set('semester', form.querySelector('#usage-stats-semester').value);
-        p.set('faculty', form.querySelector('#usage-stats-faculty').value);
+        // faculties only when not all are chosen; an empty value stands for "none chosen"
+        const faculties = form.querySelectorAll('input[name="faculties[]"]');
+        const chosen = form.querySelectorAll('input[name="faculties[]"]:checked');
+        if (chosen.length < faculties.length) {
+            if (chosen.length) {
+                chosen.forEach((box) => p.append('faculties[]', box.value));
+            } else {
+                p.append('faculties[]', '');
+            }
+        }
         p.set('visible_only', form.querySelector('#usage-stats-visible').value);
         form.querySelectorAll('input[name="types[]"]:checked').forEach((box) => p.append('types[]', box.value));
         return p;
@@ -100,6 +109,10 @@
         const total = form.querySelectorAll('input[name="types[]"]').length;
         document.getElementById('usage-stats-type-summary').textContent =
             types.length === total ? 'alle ' + total + ' ausgewählt' : types.length + ' von ' + total + ' ausgewählt';
+        const facultyBoxes = form.querySelectorAll('input[name="faculties[]"]');
+        const facultyCount = form.querySelectorAll('input[name="faculties[]"]:checked').length;
+        document.getElementById('usage-stats-faculty-summary').textContent = facultyCount === facultyBoxes.length
+            ? 'alle ' + facultyBoxes.length + ' ausgewählt' : facultyCount + ' von ' + facultyBoxes.length + ' ausgewählt';
 
         currentParams = p;
         const id = ++run;

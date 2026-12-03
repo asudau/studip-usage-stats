@@ -62,7 +62,7 @@ class DashboardController extends PluginController
         $calculator = new DepthCalculator(
             $semester,
             Request::intArray('types'),
-            (string) Request::option('faculty', ''),
+            $this->facultyFilter(),
             Request::int('visible_only', 0) === 1
         );
 
@@ -99,7 +99,7 @@ class DashboardController extends PluginController
             $calculator = new DepthCalculator(
                 $semester,
                 Request::intArray('types'),
-                (string) Request::option('faculty', ''),
+                $this->facultyFilter(),
                 Request::int('visible_only', 0) === 1
             );
             foreach (DepthCalculator::getAvailableTools() as $tool) {
@@ -167,7 +167,7 @@ class DashboardController extends PluginController
         $calculator = new DepthCalculator(
             $semester,
             Request::intArray('types'),
-            (string) Request::option('faculty', ''),
+            $this->facultyFilter(),
             Request::int('visible_only', 0) === 1
         );
         $profile = ToolProfile::for((string) $key, $calculator);
@@ -214,7 +214,7 @@ class DashboardController extends PluginController
             (array) Config::get()->USAGE_STATS_DEFAULT_TYPES
         );
         $this->selected_semester = (string) Request::option('semester', '');
-        $this->selected_faculty = (string) Request::option('faculty', '');
+        $this->selected_faculties = $this->facultyFilter();
         $this->selected_visible = Request::int('visible_only', 0);
     }
 
@@ -235,7 +235,7 @@ class DashboardController extends PluginController
             (string) Request::option('from'),
             (string) Request::option('to'),
             Request::intArray('types'),
-            (string) Request::option('faculty', ''),
+            $this->facultyFilter(),
             Request::int('visible_only', 0) === 1
         ));
     }
@@ -292,6 +292,29 @@ class DashboardController extends PluginController
         $this->redirect(preg_match('#^dashboard(/[a-z_]+){1,2}$#', $return) ? $return : 'dashboard');
     }
 
+    /**
+     * Selected faculties: null when the filter is not set (all faculties), otherwise
+     * the faculty ids, '' standing for courses without faculty. "none" in the request
+     * means "without faculty"; an empty selection yields no courses.
+     *
+     * @return string[]|null
+     */
+    private function facultyFilter(): ?array
+    {
+        if (!Request::submitted('faculties')) {
+            return null;
+        }
+        $ids = [];
+        foreach (Request::getArray('faculties') as $id) {
+            if ($id === 'none') {
+                $ids[] = '';
+            } elseif (is_string($id) && preg_match('/^[a-f0-9]{32}$/', $id)) {
+                $ids[] = $id;
+            }
+        }
+        return array_values(array_unique($ids));
+    }
+
     private function loadData(): array
     {
         $semester_id = Request::option('semester');
@@ -304,7 +327,7 @@ class DashboardController extends PluginController
             (string) $semester_id,
             $snapshot,
             Request::intArray('types'),
-            (string) Request::option('faculty', ''),
+            $this->facultyFilter(),
             Request::int('visible_only', 0) === 1
         );
     }

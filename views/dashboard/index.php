@@ -42,7 +42,7 @@ $config = [
     'semesters'      => $semesters,
     'selected_types' => $selected_types,
     'selected_semester' => $selected_semester,
-    'selected_faculty'  => $selected_faculty,
+    'selected_faculties' => $selected_faculties,
     'selected_visible'  => $selected_visible,
 ]) ?>
 

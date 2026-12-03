@@ -65,10 +65,10 @@ class DepthCalculator
     /**
      * @param array<int> $type_ids
      */
-    public function __construct(Semester $semester, array $type_ids, string $faculty_id, bool $visible_only)
+    public function __construct(Semester $semester, array $type_ids, ?array $faculty_ids, bool $visible_only)
     {
         $this->semester = $semester;
-        $this->loadCourses($type_ids, $faculty_id, $visible_only);
+        $this->loadCourses($type_ids, $faculty_ids, $visible_only);
     }
 
     public function getCourseCount(): int
@@ -298,7 +298,7 @@ class DepthCalculator
     // Courses of the selection
     // ------------------------------------------------------------------
 
-    private function loadCourses(array $type_ids, string $faculty_id, bool $visible_only): void
+    private function loadCourses(array $type_ids, ?array $faculty_ids, bool $visible_only): void
     {
         if (!$type_ids) {
             return;
@@ -313,9 +313,12 @@ class DepthCalculator
                 WHERE sc.`semester_id` = :semester_id
                   AND s.`status` IN (:types)";
         $params = [':semester_id' => $this->semester->id, ':types' => array_map('intval', $type_ids)];
-        if ($faculty_id !== '') {
-            $sql .= ' AND inst.`fakultaets_id` = :faculty_id';
-            $params[':faculty_id'] = $faculty_id;
+        if ($faculty_ids !== null) {
+            if (!$faculty_ids) {
+                return;
+            }
+            $sql .= " AND COALESCE(inst.`fakultaets_id`, '') IN (:faculty_ids)";
+            $params[':faculty_ids'] = $faculty_ids;
         }
         if ($visible_only) {
             $sql .= ' AND s.`visible` = 1';

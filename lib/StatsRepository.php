@@ -124,7 +124,7 @@ class StatsRepository
         string $semester_id,
         string $snapshot,
         array $type_ids,
-        string $faculty_id,
+        ?array $faculty_ids,
         bool $visible_only
     ): array {
         $semesters = $this->getSemesters();
@@ -138,7 +138,7 @@ class StatsRepository
         }
         $previous = $semesters[$index + 1] ?? null;
 
-        $filter = $this->buildFilter($type_ids, $faculty_id, $visible_only);
+        $filter = $this->buildFilter($type_ids, $faculty_ids, $visible_only);
         $db = DBManager::get();
 
         // Totals per tool
@@ -274,7 +274,7 @@ class StatsRepository
         string $from_id,
         string $to_id,
         array $type_ids,
-        string $faculty_id,
+        ?array $faculty_ids,
         bool $visible_only
     ): array {
         $all = array_reverse($this->getSemesters());
@@ -302,7 +302,7 @@ class StatsRepository
             }
         }
 
-        $filter = $this->buildFilter($type_ids, $faculty_id, $visible_only);
+        $filter = $this->buildFilter($type_ids, $faculty_ids, $visible_only);
         $db = DBManager::get();
         $rows = [];
 
@@ -378,14 +378,15 @@ class StatsRepository
      * @param array<int> $type_ids
      * @return array{sql: string, params: array}
      */
-    private function buildFilter(array $type_ids, string $faculty_id, bool $visible_only): array
+    private function buildFilter(array $type_ids, ?array $faculty_ids, bool $visible_only): array
     {
         $sql = '`sem_type_id` IN (:type_ids)';
         $params = [':type_ids' => array_map('intval', $type_ids)];
 
-        if ($faculty_id !== '') {
-            $sql .= ' AND `faculty_id` = :faculty_id';
-            $params[':faculty_id'] = $faculty_id;
+        if ($faculty_ids !== null) {
+            // an empty selection must match nothing
+            $sql .= ' AND `faculty_id` IN (:faculty_ids)';
+            $params[':faculty_ids'] = $faculty_ids ?: ['-'];
         }
         if ($visible_only) {
             $sql .= ' AND `visible` = 1';

@@ -9,12 +9,13 @@
  * @var array $semesters
  * @var int[] $selected_types
  * @var string|null $selected_semester
- * @var string|null $selected_faculty
+ * @var string[]|null $selected_faculties null = all faculties
  * @var int|null $selected_visible
  */
 
 $selected_semester = $selected_semester ?? '';
-$selected_faculty = $selected_faculty ?? '';
+$selected_faculties = $selected_faculties ?? null;
+$faculty_checked = fn(string $id) => $selected_faculties === null || in_array($id, $selected_faculties, true);
 $selected_visible = (int) ($selected_visible ?? 0);
 $semester_ids = array_column($semesters, 'id');
 $use_selected = $selected_semester !== '' && in_array($selected_semester, $semester_ids, true);
@@ -52,16 +53,6 @@ $use_selected = $selected_semester !== '' && in_array($selected_semester, $semes
             <? endif; ?>
 
             <label>
-                <?= _('Fakultät') ?>
-                <select name="faculty" id="usage-stats-faculty">
-                    <option value=""><?= _('Alle Fakultäten') ?></option>
-                    <? foreach ($faculties as $faculty): ?>
-                        <option value="<?= htmlReady($faculty['id']) ?>" <? if ($faculty['id'] === $selected_faculty) echo 'selected'; ?>><?= htmlReady($faculty['name']) ?></option>
-                    <? endforeach; ?>
-                </select>
-            </label>
-
-            <label>
                 <?= _('Sichtbarkeit') ?>
                 <select name="visible_only" id="usage-stats-visible">
                     <option value="0"><?= _('Alle Veranstaltungen') ?></option>
@@ -96,6 +87,33 @@ $use_selected = $selected_semester !== '' && in_array($selected_semester, $semes
                         <? endforeach; ?>
                     </div>
                 <? endforeach; ?>
+            </div>
+        </details>
+
+        <details class="usage-stats-types">
+            <summary>
+                <?= _('Fakultäten') ?>:
+                <span id="usage-stats-faculty-summary"></span>
+            </summary>
+
+            <div class="usage-stats-class usage-stats-faculties">
+                <div class="usage-stats-class-head">
+                    <button type="button" class="as-link usage-stats-toggle-class" data-state="1"><?= _('alle') ?></button>
+                    <button type="button" class="as-link usage-stats-toggle-class" data-state="0"><?= _('keine') ?></button>
+                </div>
+                <div class="usage-stats-classes">
+                    <? foreach ($faculties as $faculty): ?>
+                        <label class="usage-stats-type">
+                            <input type="checkbox" name="faculties[]" value="<?= htmlReady($faculty['id']) ?>"
+                                   <? if ($faculty_checked($faculty['id'])) echo 'checked'; ?>>
+                            <?= htmlReady($faculty['name']) ?>
+                        </label>
+                    <? endforeach; ?>
+                    <label class="usage-stats-type">
+                        <input type="checkbox" name="faculties[]" value="none" <? if ($faculty_checked('none')) echo 'checked'; ?>>
+                        <?= _('ohne Fakultät') ?>
+                    </label>
+                </div>
             </div>
         </details>
     </fieldset>
